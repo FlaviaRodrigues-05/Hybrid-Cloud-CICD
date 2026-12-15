@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hybrid-cloud-deployment
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: hybrid-cloud
+
+  template:
+    metadata:
+      labels:
+        app: hybrid-cloud
+
+    spec:
+      containers:
+      - name: hybrid-cloud-container
+        image: hybrid-cloud-app:latest
+
+        imagePullPolicy: Never
+
+        ports:
+        - containerPort: 5000
