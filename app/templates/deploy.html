@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Select Deployment</title>
+</head>
+<body>
+
+<h2>Select Deployment Type</h2>
+
+<form method="POST">
+
+    <input type="radio" name="deployment" value="private" required>
+    Private (AWS EC2)
+
+    <br><br>
+
+    <input type="radio" name="deployment" value="public">
+    Public (AWS Lambda)
+
+    <br><br>
+
+    <button type="submit">Submit</button>
+
+</form>
+
+{% if message %}
+<h3>{{ message }}</h3>
+{% endif %}
+
+<a href="/">Back to Home</a>
+
+</body>
+</html>

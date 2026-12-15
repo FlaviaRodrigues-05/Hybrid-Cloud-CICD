@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hybrid Cloud CI/CD Project</title>
+</head>
+
+<body>
+
+<h1>Hybrid Cloud CI/CD Project</h1>
+
+<p>Select the deployment type:</p>
+
+<form method="POST">
+
+    <input type="radio" id="private" name="deployment" value="private" required>
+    <label for="private">Private Deployment (AWS EC2)</label>
+
+    <br><br>
+
+    <input type="radio" id="public" name="deployment" value="public">
+    <label for="public">Public Deployment (AWS Lambda)</label>
+
+    <br><br>
+
+    <button type="submit">Deploy</button>
+
+</form>
+
+{% if message %}
+    <h3>{{ message }}</h3>
+{% endif %}
+
+</body>
+</html>

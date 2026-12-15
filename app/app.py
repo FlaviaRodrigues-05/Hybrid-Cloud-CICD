@@ -1,27 +1,27 @@
-from flask import Flask, request, jsonify
+from flask import Flask, render_template, request
 
 app = Flask(__name__)
 
-@app.route("/")
+@app.route("/", methods=["GET", "POST"])
 def home():
-    return """
-    <h1>Hybrid Cloud CI/CD Project</h1>
-    <h3>Flask Application Running Successfully</h3>
-    """
+    message = ""
+
+    if request.method == "POST":
+        deployment = request.form.get("deployment")
+
+        if deployment == "private":
+            message = "✅ Private Deployment Selected (AWS EC2)"
+        elif deployment == "public":
+            message = "✅ Public Deployment Selected (AWS Lambda)"
+
+    return render_template("index.html", message=message)
 
 @app.route("/health")
 def health():
-    return jsonify({
-        "status": "Healthy",
-        "server": "AWS EC2",
-        "application": "Hybrid Cloud Project"
-    })
-
-@app.route("/deployment/<deploy_type>")
-def deployment(deploy_type):
-    return jsonify({
-        "Selected Deployment": deploy_type
-    })
+    return {
+        "status": "Running",
+        "application": "Hybrid Cloud CI/CD Project"
+    }
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
