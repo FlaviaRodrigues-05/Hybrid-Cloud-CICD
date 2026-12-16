@@ -1,34 +1,84 @@
 <!DOCTYPE html>
 <html>
+
 <head>
-    <title>Hybrid Cloud CI/CD Project</title>
+
+    <title>Hybrid Cloud Deployment Portal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
 </head>
 
 <body>
 
-<h1>Hybrid Cloud CI/CD Project</h1>
+<div class="container">
 
-<p>Select the deployment type:</p>
+<h1>Hybrid Cloud Deployment Portal</h1>
 
 <form method="POST">
 
-    <input type="radio" id="private" name="deployment" value="private" required>
-    <label for="private">Private Deployment (AWS EC2)</label>
+<label>GitHub Repository</label>
 
-    <br><br>
+<input
+type="text"
+name="repo"
+placeholder="https://github.com/username/project.git"
+required>
 
-    <input type="radio" id="public" name="deployment" value="public">
-    <label for="public">Public Deployment (AWS Lambda)</label>
+<label>Select Deployment</label>
 
-    <br><br>
+<div class="radio">
 
-    <button type="submit">Deploy</button>
+<input
+type="radio"
+name="deployment"
+value="private"
+required>
+
+Private Deployment
+(Local Kubernetes)
+
+</div>
+
+<div class="radio">
+
+<input
+type="radio"
+name="deployment"
+value="public">
+
+Public Deployment
+(AWS EC2 Kubernetes)
+
+</div>
+
+<button>
+
+Deploy Project
+
+</button>
 
 </form>
 
-{% if message %}
-    <h3>{{ message }}</h3>
-{% endif %}
+<div class="status">
+
+<h3>Deployment Status</h3>
+
+<p>{{ deployment_status }}</p>
+
+</div>
+
+<div class="status">
+
+<h3>Deployment URL</h3>
+
+<p>{{ deployment_url }}</p>
+
+</div>
+
+</div>
 
 </body>
+
 </html>
