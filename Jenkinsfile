@@ -19,13 +19,12 @@ pipeline {
     stages {
 
         stage('Clone') {
-            steps {
-                echo "Cloning repository..."
+               steps {
+                    echo "Cloning repository: ${params.REPO_URL}"
 
-                checkout scm
+                    git url: params.REPO_URL, branch: 'main'
+                }
             }
-        }
-
 
         stage('Build Docker Image') {
             steps {
