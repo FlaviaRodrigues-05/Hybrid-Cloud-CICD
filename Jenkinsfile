@@ -43,7 +43,7 @@ pipeline {
                 echo "Deploying application..."
 
                 sh '''
-                sudo kubectl apply -f k8s/
+                 kubectl apply -f k8s/
                 '''
             }
         }
@@ -54,8 +54,7 @@ pipeline {
                 echo "Checking Kubernetes deployment..."
 
                 sh '''
-                sudo kubectl get pods
-                sudo kubectl get svc
+                docker build -t hybrid-cloud-app:latest .
                 '''
             }
         }
