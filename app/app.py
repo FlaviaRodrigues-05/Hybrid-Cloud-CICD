@@ -1,6 +1,21 @@
 from flask import Flask, render_template, request
+import requests
+import os
 
 app = Flask(__name__)
+
+# -----------------------------
+# Jenkins Configuration
+# -----------------------------
+JENKINS_URL = "http://localhost:8080"
+JOB_NAME = "Hybrid-Cloud-CICD"
+
+JENKINS_USER = "flaviarodrigues05"
+
+# Don't hardcode your token.
+# Set it as an environment variable.
+JENKINS_TOKEN = os.getenv("JENKINS_API_TOKEN")
+
 
 @app.route("/", methods=["GET", "POST"])
 def home():
@@ -13,21 +28,75 @@ def home():
         repo = request.form.get("repo")
         deployment = request.form.get("deployment")
 
-        if deployment == "private":
+        try:
 
-            deployment_status = "Deployment Successful (Private Server)"
+            session = requests.Session()
 
-            deployment_url = "http://localhost:5000"
+            session.auth = (
+                JENKINS_USER,
+                JENKINS_TOKEN
+            )
 
-        elif deployment == "public":
+            # -----------------------------
+            # Get Jenkins Crumb
+            # -----------------------------
+            crumb_response = session.get(
+                f"{JENKINS_URL}/crumbIssuer/api/json"
+            )
 
-            deployment_status = "Deployment Successful (AWS EC2)"
+            if crumb_response.status_code != 200:
+                deployment_status = (
+                    f"Failed to get Jenkins crumb.<br>"
+                    f"Status: {crumb_response.status_code}<br>"
+                    f"{crumb_response.text}"
+                )
 
-            deployment_url = "http://YOUR-EC2-PUBLIC-IP:5000"
+                return render_template(
+                    "index.html",
+                    deployment_status=deployment_status,
+                    deployment_url=""
+                )
 
-        else:
+            crumb = crumb_response.json()
 
-            deployment_status = "Please select a deployment type."
+            headers = {
+                crumb["crumbRequestField"]: crumb["crumb"]
+            }
+
+            # -----------------------------
+            # Trigger Build
+            # -----------------------------
+            build = session.post(
+                f"{JENKINS_URL}/job/{JOB_NAME}/buildWithParameters",
+                headers=headers,
+                params={
+                    "REPO_URL": repo,
+                    "DEPLOYMENT_TYPE": deployment
+                }
+            )
+
+            if build.status_code in [200, 201, 202]:
+
+                deployment_status = (
+                    "✅ Jenkins build triggered successfully!"
+                )
+
+                if deployment == "private":
+                    deployment_url = "http://localhost:5000"
+                else:
+                    deployment_url = "http://13.204.83.152:30080"
+
+            else:
+
+                deployment_status = (
+                    f"Build failed.<br>"
+                    f"Status: {build.status_code}<br>"
+                    f"{build.text}"
+                )
+
+        except Exception as e:
+
+            deployment_status = str(e)
 
     return render_template(
         "index.html",
@@ -46,4 +115,4 @@ def health():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5000, debug=True)

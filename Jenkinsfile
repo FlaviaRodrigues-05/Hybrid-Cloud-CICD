@@ -1,12 +1,17 @@
 pipeline {
-    agent any
+    agent {
+        label 'ec2-agent'
+    }
 
+    parameters {
+        string(name: 'REPO_URL', defaultValue: '', description: 'GitHub Repository URL')
+        choice(name: 'DEPLOYMENT_TYPE', choices: ['private', 'public'], description: 'Deployment Type')
+    }
     stages {
 
         stage('Clone') {
             steps {
-                checkout scm
-            }
+                 git url: params.REPO_URL, branch: 'main'            }
         }
 
         stage('Build Docker Image') {
@@ -37,6 +42,16 @@ pipeline {
             steps {
                 echo 'Build and deployment completed successfully!'
             }
+        }
+        stage('Build Docker Image') {
+             step {
+                     sh '''
+                     sudo docker build -t hybrid-cloud-app:latest .
+                     sudo docker save hybrid-cloud-app:latest -o hybrid-cloud-app.tar
+                     sudo k3s ctr images import hybrid-cloud-app.tar
+                     rm hybrid-cloud-app.tar
+                     '''
+                 }
         }
     }
 }
