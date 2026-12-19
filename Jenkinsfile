@@ -1,6 +1,6 @@
 pipeline {
     agent {
-        label 'ec2-agent'
+        agent any
     }
 
     parameters {
