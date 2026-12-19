@@ -1,36 +1,58 @@
 pipeline {
-    agent {
-        agent any
-    }
+
+    agent any
 
     parameters {
-        string(name: 'REPO_URL', defaultValue: '', description: 'GitHub Repository URL')
-        choice(name: 'DEPLOYMENT_TYPE', choices: ['private', 'public'], description: 'Deployment Type')
+        string(
+            name: 'REPO_URL',
+            defaultValue: '',
+            description: 'GitHub Repository URL'
+        )
+
+        choice(
+            name: 'DEPLOYMENT_TYPE',
+            choices: ['private', 'public'],
+            description: 'Deployment Type'
+        )
     }
+
     stages {
 
         stage('Clone') {
             steps {
-                 git url: params.REPO_URL, branch: 'main'            }
-        }
+                echo "Cloning repository..."
 
-        stage('Build Docker Image') {
-            steps {
-                sh 'sudo docker build -t hybrid-cloud-app:latest .'
+                checkout scm
             }
         }
 
-        stage('Deploy to Kubernetes') {
+
+        stage('Build Docker Image') {
             steps {
+                echo "Building Docker image..."
+
                 sh '''
-                sudo kubectl apply -f k8s/
-                sudo kubectl rollout restart deployment hybrid-cloud
+                sudo docker build -t hybrid-cloud-app:latest .
                 '''
             }
         }
 
-        stage('Verify Deployment') {
+
+        stage('Deploy to Kubernetes') {
             steps {
+                echo "Deploying application..."
+
+                sh '''
+                sudo kubectl apply -f k8s/
+                '''
+            }
+        }
+
+
+        stage('Check Deployment') {
+            steps {
+                echo "Checking Kubernetes deployment..."
+
                 sh '''
                 sudo kubectl get pods
                 sudo kubectl get svc
@@ -38,20 +60,18 @@ pipeline {
             }
         }
 
-        stage('Done') {
-            steps {
-                echo 'Build and deployment completed successfully!'
-            }
+    }
+
+
+    post {
+
+        success {
+            echo "Deployment completed successfully!"
         }
-        stage('Build Docker Image') {
-             step {
-                     sh '''
-                     sudo docker build -t hybrid-cloud-app:latest .
-                     sudo docker save hybrid-cloud-app:latest -o hybrid-cloud-app.tar
-                     sudo k3s ctr images import hybrid-cloud-app.tar
-                     rm hybrid-cloud-app.tar
-                     '''
-                 }
+
+        failure {
+            echo "Deployment failed!"
         }
+
     }
 }
