@@ -32,7 +32,7 @@ pipeline {
                 echo "Building Docker image..."
 
                 sh '''
-                sudo docker build -t hybrid-cloud-app:latest .
+                 docker build -t hybrid-cloud-app:latest .
                 '''
             }
         }
