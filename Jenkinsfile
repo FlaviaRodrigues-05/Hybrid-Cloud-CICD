@@ -12,8 +12,8 @@ pipeline {
 
         choice(
             name: 'DEPLOYMENT_TYPE',
-            choices: ['private', 'public'],
-            description: 'Deployment Type'
+            choices: ['public', 'private'],
+            description: 'Choose Kubernetes deployment type'
         )
     }
 
@@ -22,13 +22,15 @@ pipeline {
         stage('Clone Repository') {
             steps {
 
-                echo "Cloning ${params.REPO_URL}"
+                echo "Cloning repository..."
 
                 deleteDir()
 
-                git branch: 'main', url: params.REPO_URL
+                git branch: 'main',
+                    url: params.REPO_URL
             }
         }
+
 
         stage('Build Docker Image') {
             steps {
@@ -40,6 +42,7 @@ pipeline {
                 '''
             }
         }
+
 
         stage('Import Image into K3s') {
             steps {
@@ -54,42 +57,64 @@ pipeline {
             }
         }
 
+
         stage('Deploy to Kubernetes') {
             steps {
 
-                echo "Deploying application..."
+                script {
 
-                sh '''
-                sudo k3s kubectl apply -f k8s/
+                    if (params.DEPLOYMENT_TYPE == 'private') {
 
-                sudo k3s kubectl rollout restart deployment hybrid-cloud
+                        echo "Deploying PRIVATE Kubernetes deployment"
 
-                sudo k3s kubectl rollout status deployment hybrid-cloud
-                '''
+                        sh '''
+                        sudo k3s kubectl apply -f k8s/private/
+
+                        sudo k3s kubectl rollout restart deployment hybrid-cloud
+
+                        sudo k3s kubectl rollout status deployment hybrid-cloud
+                        '''
+
+                    } else {
+
+                        echo "Deploying PUBLIC Kubernetes deployment"
+
+                        sh '''
+                        sudo k3s kubectl apply -f k8s/public/
+
+                        sudo k3s kubectl rollout restart deployment hybrid-cloud
+
+                        sudo k3s kubectl rollout status deployment hybrid-cloud
+                        '''
+                    }
+                }
             }
         }
+
 
         stage('Verify Deployment') {
             steps {
 
-                echo "Verifying deployment..."
+                echo "Checking Kubernetes resources..."
 
                 sh '''
                 sudo k3s kubectl get pods -o wide
 
                 sudo k3s kubectl get svc
 
-                sudo k3s kubectl describe deployment hybrid-cloud
+                sudo k3s kubectl get deployments
                 '''
             }
         }
 
     }
 
+
     post {
 
         success {
             echo "Deployment completed successfully!"
+            echo "Deployment Type: ${params.DEPLOYMENT_TYPE}"
         }
 
         failure {
