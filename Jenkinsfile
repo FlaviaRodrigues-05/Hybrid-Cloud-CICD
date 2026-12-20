@@ -21,7 +21,6 @@ pipeline {
 
         stage('Clone Repository') {
             steps {
-
                 echo "Cloning ${params.REPO_URL}"
 
                 deleteDir()
@@ -31,12 +30,9 @@ pipeline {
             }
         }
 
-
         stage('Build Docker Image') {
-
             steps {
-
-                echo "Building Docker Image..."
+                echo "Building Docker image..."
 
                 sh '''
                 docker build -t hybrid-cloud-app:latest .
@@ -44,68 +40,53 @@ pipeline {
             }
         }
 
-
         stage('Import Image into K3s') {
-
             steps {
-
                 echo "Importing image into K3s..."
 
                 sh '''
                 docker save hybrid-cloud-app:latest -o hybrid-cloud-app.tar
-
-                sudo k3s ctr images import hybrid-cloud-app.tar
+                k3s ctr images import hybrid-cloud-app.tar
                 '''
             }
         }
 
-
         stage('Deploy to Kubernetes') {
-
             steps {
-
                 echo "Deploying application..."
 
                 sh '''
-                kubectl apply -f k8s/
+                k3s kubectl apply -f k8s/
 
-                kubectl rollout restart deployment hybrid-cloud
+                k3s kubectl rollout restart deployment hybrid-cloud
 
-                kubectl rollout status deployment hybrid-cloud
+                k3s kubectl rollout status deployment hybrid-cloud
                 '''
             }
         }
 
-
         stage('Verify Deployment') {
-
             steps {
-
                 echo "Checking deployment..."
 
                 sh '''
-                kubectl get pods
+                k3s kubectl get pods -o wide
 
-                kubectl get svc
+                k3s kubectl get svc
                 '''
             }
         }
 
     }
 
-
     post {
 
         success {
-
             echo "Deployment completed successfully!"
-
         }
 
         failure {
-
             echo "Deployment failed!"
-
         }
 
     }
