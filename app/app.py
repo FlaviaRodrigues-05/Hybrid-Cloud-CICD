@@ -4,7 +4,7 @@ import requests
 app = Flask(__name__)
 
 # Change this to your EC2 private IP
-JENKINS_URL = "http://EC2_PRIVATE_IP:8080"
+JENKINS_URL = "http://13.204.83.152:8080"
 
 JENKINS_JOB = "Hybrid-Cloud-CICD"
 
