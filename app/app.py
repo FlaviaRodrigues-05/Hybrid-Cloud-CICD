@@ -3,7 +3,7 @@ import requests
 
 app = Flask(__name__)
 
-JENKINS_URL = "http://13.204.83.152:8080"
+JENKINS_URL = "http://172.31.10.75:8080"
 JENKINS_JOB = "Hybrid-Cloud-CICD"
 
 JENKINS_USER = "admin"
