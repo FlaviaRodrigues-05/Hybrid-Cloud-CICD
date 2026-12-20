@@ -30,7 +30,7 @@ spec:
 
       - name: hybrid-cloud
 
-        image: hybrid-cloud-app
+        image: hybrid-cloud-app:latest
 
         imagePullPolicy: Never
 

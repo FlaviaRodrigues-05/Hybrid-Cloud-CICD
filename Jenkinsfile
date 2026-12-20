@@ -3,9 +3,10 @@ pipeline {
     agent any
 
     parameters {
+
         string(
             name: 'REPO_URL',
-            defaultValue: '',
+            defaultValue: 'https://github.com/FlaviaRodrigues-05/Hybrid-Cloud-CICD.git',
             description: 'GitHub Repository URL'
         )
 
@@ -18,42 +19,74 @@ pipeline {
 
     stages {
 
-        stage('Clone') {
-               steps {
-                    echo "Cloning repository: ${params.REPO_URL}"
+        stage('Clone Repository') {
+            steps {
 
-                    git url: params.REPO_URL, branch: 'main'
-                }
+                echo "Cloning ${params.REPO_URL}"
+
+                deleteDir()
+
+                git branch: 'main',
+                    url: params.REPO_URL
             }
+        }
+
 
         stage('Build Docker Image') {
+
             steps {
-                echo "Building Docker image..."
+
+                echo "Building Docker Image..."
 
                 sh '''
-                 docker build -t hybrid-cloud-app:latest .
+                docker build -t hybrid-cloud-app:latest .
+                '''
+            }
+        }
+
+
+        stage('Import Image into K3s') {
+
+            steps {
+
+                echo "Importing image into K3s..."
+
+                sh '''
+                docker save hybrid-cloud-app:latest -o hybrid-cloud-app.tar
+
+                sudo k3s ctr images import hybrid-cloud-app.tar
                 '''
             }
         }
 
 
         stage('Deploy to Kubernetes') {
+
             steps {
+
                 echo "Deploying application..."
 
                 sh '''
-                 kubectl apply -f k8s/
+                kubectl apply -f k8s/
+
+                kubectl rollout restart deployment hybrid-cloud
+
+                kubectl rollout status deployment hybrid-cloud
                 '''
             }
         }
 
 
-        stage('Check Deployment') {
+        stage('Verify Deployment') {
+
             steps {
-                echo "Checking Kubernetes deployment..."
+
+                echo "Checking deployment..."
 
                 sh '''
-                docker build -t hybrid-cloud-app:latest .
+                kubectl get pods
+
+                kubectl get svc
                 '''
             }
         }
@@ -64,12 +97,17 @@ pipeline {
     post {
 
         success {
+
             echo "Deployment completed successfully!"
+
         }
 
         failure {
+
             echo "Deployment failed!"
+
         }
 
     }
+
 }
