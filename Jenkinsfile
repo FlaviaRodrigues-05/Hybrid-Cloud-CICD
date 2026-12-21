@@ -17,11 +17,14 @@ pipeline {
         )
     }
 
+    environment {
+        IMAGE_NAME = "hybrid-cloud-app:latest"
+    }
+
     stages {
 
         stage('Clone Repository') {
             steps {
-
                 echo "Cloning repository..."
 
                 deleteDir()
@@ -31,96 +34,78 @@ pipeline {
             }
         }
 
-
         stage('Build Docker Image') {
             steps {
-
                 echo "Building Docker image..."
 
                 sh '''
-                docker build --no-cache -t hybrid-cloud-app:latest .
+                docker build --no-cache -t ${IMAGE_NAME} .
                 '''
             }
         }
-
 
         stage('Import Image into K3s') {
             steps {
-
                 echo "Importing image into K3s..."
 
                 sh '''
-                docker save hybrid-cloud-app:latest -o hybrid-cloud-app.tar
-
-                sudo k3s ctr images import hybrid-cloud-app.tar
+                docker save ${IMAGE_NAME} -o image.tar
+                sudo k3s ctr images import image.tar
+                rm image.tar
                 '''
             }
         }
-
 
         stage('Deploy to Kubernetes') {
             steps {
-
-                script {
-
-                    if (params.DEPLOYMENT_TYPE == 'private') {
-
-                        echo "Deploying PRIVATE Kubernetes deployment"
-
-                        sh '''
-                        sudo k3s kubectl apply -f k8s/private/
-
-                        sudo k3s kubectl rollout restart deployment hybrid-cloud
-
-                        sudo k3s kubectl rollout status deployment hybrid-cloud
-                        '''
-
-                    } else {
-
-                        echo "Deploying PUBLIC Kubernetes deployment"
-
-                        sh '''
-                        sudo k3s kubectl apply -f k8s/public/
-
-                        sudo k3s kubectl rollout restart deployment hybrid-cloud
-
-                        sudo k3s kubectl rollout status deployment hybrid-cloud
-                        '''
-                    }
-                }
-            }
-        }
-
-
-        stage('Verify Deployment') {
-            steps {
-
-                echo "Checking Kubernetes resources..."
+                echo "Deploying to Kubernetes (${DEPLOYMENT_TYPE})..."
 
                 sh '''
-                sudo k3s kubectl get pods -o wide
+                sudo k3s kubectl apply -f k8s/${DEPLOYMENT_TYPE}/
 
-                sudo k3s kubectl get svc
+                DEPLOYMENT=$(sudo k3s kubectl get deployments -o jsonpath='{.items[0].metadata.name}')
 
-                sudo k3s kubectl get deployments
+                echo "Detected Deployment: $DEPLOYMENT"
+
+                sudo k3s kubectl rollout status deployment/$DEPLOYMENT --timeout=120s
                 '''
             }
         }
 
-    }
+        stage('Verify Deployment') {
+            steps {
+                echo "Verifying deployment..."
 
+                sh '''
+                echo "===== Deployments ====="
+                sudo k3s kubectl get deployments
+
+                echo ""
+
+                echo "===== Pods ====="
+                sudo k3s kubectl get pods -o wide
+
+                echo ""
+
+                echo "===== Services ====="
+                sudo k3s kubectl get svc
+                '''
+            }
+        }
+    }
 
     post {
 
         success {
             echo "Deployment completed successfully!"
-            echo "Deployment Type: ${params.DEPLOYMENT_TYPE}"
         }
 
         failure {
             echo "Deployment failed!"
         }
 
+        always {
+            cleanWs()
+        }
     }
-
 }
